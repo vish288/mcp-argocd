@@ -13,7 +13,9 @@ in-memory MCP client pinned to 2026-07-28.
 Transports: `stdio` (default), `streamable-http` (recommended for remote), and `sse`. The
 2026-07-28 specification deprecates `sse`, so the server prints a warning when you use it. The
 server uses no roots, sampling, logging, elicitation, or resource subscriptions, so the 2026-07-28
-deprecations do not affect it.
+deprecations do not affect it. The server disables `subscriptions/listen` and advertises
+`listChanged` and `resources.subscribe` as false (its tool, prompt and resource lists are fixed at
+startup; `fastmcp.settings.enable_subscriptions_listen = False` in `servers/argocd.py`).
 
 ## Observability
 

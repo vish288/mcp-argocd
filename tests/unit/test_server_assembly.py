@@ -67,6 +67,19 @@ async def test_2026_07_28_support(monkeypatch):
         assert len(await client.list_tools()) == EXPECTED_TOOLS
 
 
+def test_subscriptions_listen_is_off():
+    """The lists are fixed at startup and nothing is subscribable, so the 2026-07-28
+    capabilities must not claim listChanged/subscribe (fastmcp >= 4.2.5 defaults them on).
+
+    Read from the low-level server: the in-memory client reports no capabilities in 2026 mode.
+    """
+    caps = mcp._mcp_server.get_capabilities(protocol_version="2026-07-28")
+    assert caps.tools.list_changed is False
+    assert caps.prompts.list_changed is False
+    assert caps.resources.list_changed is False
+    assert caps.resources.subscribe is False
+
+
 async def test_server_identity_and_cache_hints(monkeypatch):
     """serverInfo reports the installed package version and the website (#156); list
     results carry the 2026-07-28 cache hints ttlMs=300000 / cacheScope=private (#155).

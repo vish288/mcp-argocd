@@ -16,6 +16,7 @@ from importlib.metadata import version
 from typing import Annotated, Any, Literal
 from urllib.parse import quote
 
+import fastmcp
 from fastmcp import Context, FastMCP
 from fastmcp.exceptions import ToolError
 from fastmcp.tools import ToolResult
@@ -188,6 +189,11 @@ async def lifespan(server: FastMCP) -> AsyncIterator[dict[str, Any]]:
     finally:
         await client.close()
 
+
+# Lists are fixed at startup and no resource is subscribable, so do not advertise
+# listChanged/subscribe or hold listen streams open (fastmcp >= 4.2.5 enables this by default).
+# Read during FastMCP(...) construction, so it must precede it.
+fastmcp.settings.enable_subscriptions_listen = False
 
 mcp = FastMCP(
     name="Argo CD MCP Server",

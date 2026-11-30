@@ -196,7 +196,8 @@ Supports the MCP 2026-07-28 specification (MCP 2.0) and stays compatible with 20
 Built on FastMCP 4.x. A regression test lists all 37 tools with an in-memory MCP client pinned to
 2026-07-28. The `sse` transport is
 deprecated by the 2026-07-28 specification; it still works and prints a warning. The server uses
-no roots, sampling, logging, elicitation, or resource subscriptions.
+no roots, sampling, logging, elicitation, or resource subscriptions. It disables
+`subscriptions/listen` and advertises `listChanged` and `resources.subscribe` as false.
 
 `serverInfo` reports the installed package version and the install page as `websiteUrl`, so every
 response names the exact release. List results (`tools/list`, `prompts/list`, `resources/list`)
