@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.9.3] - 2026-11-30
+
+### Bug Fixes
+- fix: disable subscriptions/listen so capabilities match behaviour (754a94b)
+
+### Tests
+- test: compare parsed hostname and full repr field in URL assertions (f26e1ce)
+
+### Chores
+- chore(deps): weekly patch 2026-11-29 (b9c2d7c)
+
+
 ## [0.9.2] - 2026-11-23
 
 ### Chores
