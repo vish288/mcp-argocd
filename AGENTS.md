@@ -90,9 +90,11 @@ A truthy `MCP_READ_ONLY` (shared across the mcp-* servers) or the `ARGOCD_READ_O
 truthy one wins; a falsy value never unlocks and logs one WARNING), and the lifespan calls
 `_lock_read_only(server)`, which `server.disable(tags={"write"})` so write tools and write-workflow
 prompts drop out of `tools/list`/`prompts/list` and `tools/call` on them returns "Unknown tool". The
-lock is computed once and never cleared; the only `enable` call in `src/` is the `MCP_TOOLSETS`
+lock is computed once and never cleared; the only `enable` call in `src/` is the `MCP_TOOLSETS` / `MCP_TOOLS`
 allowlist (`_apply_toolsets`), which runs before the lock and never names the `write` tag, so the
-lock stays the last word. Every write tool still calls `_check_write(ctx)` (via
+lock stays the last word. `_lock_read_only` appends its `disable` on every lifespan entry (only the
+instructions sentence is guarded against duplication), because the allowlist is re-appended on
+every entry and must never end up after the lock. Every write tool still calls `_check_write(ctx)` (via
 `@tool_result(write=True)`) as defence in depth.
 
 ## Naming verbs
@@ -130,6 +132,16 @@ only ever removes more tools. Unset or `all` lists every tool; an unknown name e
 The map is `TOOLSET_GROUPS` in `servers/argocd.py`; `_apply_toolsets` runs in the lifespan before
 `_lock_read_only`. A test asserts every tool's one domain tag belongs to exactly one group.
 
+`MCP_TOOLS` / `--tools` (include) and `MCP_EXCLUDE_TOOLS` / `--exclude-tools` (exclude) filter by
+tool name, exactly as in `tools/list` (comma-separated, whitespace ignored, case-sensitive; unset
+or empty means no filtering). Order: the `MCP_TOOLSETS` allowlist, intersected with `MCP_TOOLS`
+(one `enable(tags=..., names=..., only=True)` carries both criteria), then `disable(names=...)` for
+`MCP_EXCLUDE_TOOLS`, then the read-only lock. All of it lives in `_apply_toolsets`.
+`validate_tool_selection` (CLI before `run_async`, and the lifespan) rejects an unknown name in
+either list and a selection that leaves no tool listed, counting the read-only lock; both exit 2
+(`ToolSelectionError`). A valid name already removed by the toolsets or read-only selection is
+not an error. With both variables unset the server is untouched.
+
 ## Common Workflows
 
 - **Status triage**: `argocd_get_application` → `argocd_get_resource_tree` → `argocd_get_application_events` → `argocd_get_pod_logs`
@@ -165,6 +177,8 @@ returns a user message (workflow template) plus an assistant acknowledgment.
 | `MCP_READ_ONLY` | no | `false` | Shared name across the mcp-* servers. Any value other than `false`/`0`/`no`/`off`/empty locks the server read-only: the 9 write tools and write-workflow prompts are not listed, and nothing can turn it back off at runtime |
 | `ARGOCD_READ_ONLY` | no | `false` | Per-server alias for `MCP_READ_ONLY`; either one locks the server read-only. `--read-only` can only raise the lock |
 | `MCP_TOOLSETS` | no | all | Comma list of tool groups (`apps`, `appsets`, `admin`); unset or `all` lists every tool. Validated at startup (unknown name exits 2); `MCP_READ_ONLY` applies after the selection |
+| `MCP_TOOLS` | no | all | Comma list of tool names to keep, as in `tools/list`; narrows the `MCP_TOOLSETS` selection. Unknown name exits 2 |
+| `MCP_EXCLUDE_TOOLS` | no | none | Comma list of tool names to drop, applied after `MCP_TOOLSETS` and `MCP_TOOLS`. Unknown name, or a selection that leaves no tools, exits 2 |
 | `ARGOCD_HTTP_BEARER_TOKEN` | no | — | Bearer token (min 16 chars) required to bind an HTTP transport to a non-loopback host; clients send `Authorization: Bearer` |
 | `ARGOCD_TIMEOUT` | no | `30` | Request timeout in seconds |
 | `ARGOCD_SSL_VERIFY` | no | `true` | `false`/`0`/`no` skips verification; `ARGOCD_INSECURE=true` is an alias |
@@ -174,7 +188,7 @@ HTTP transports add a network layer: Host/Origin protection is not authenticatio
 non-loopback host requires `ARGOCD_HTTP_BEARER_TOKEN` (min 16 chars, constant-time compared via a
 `TokenVerifier` subclass). The CLI refuses to start on a non-loopback host without it.
 
-CLI flags override env: `--argocd-url`, `--read-only`, `--insecure`, `--toolsets`, plus
+CLI flags override env: `--argocd-url`, `--read-only`, `--insecure`, `--toolsets`, `--tools`, `--exclude-tools`, plus
 `--transport {stdio,sse,streamable-http}` with `--host` and `--port` for non-stdio transports.
 `--read-only` can only raise the lock (it sets `ARGOCD_READ_ONLY=true`); there is no
 `--no-read-only`, so argv can never unlock a server whose env already locked it.

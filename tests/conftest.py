@@ -30,6 +30,13 @@ def load_fixture(name: str) -> Any:
     return json.loads((_FIXTURES / name).read_text(encoding="utf-8"))
 
 
+@pytest.fixture(autouse=True)
+def _no_ambient_tool_filters(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An MCP_TOOLS / MCP_EXCLUDE_TOOLS in the developer's shell must not change the listing."""
+    monkeypatch.delenv("MCP_TOOLS", raising=False)
+    monkeypatch.delenv("MCP_EXCLUDE_TOOLS", raising=False)
+
+
 @pytest.fixture
 async def client() -> AsyncIterator[ArgoCDClient]:
     """A bare ArgoCDClient for client-level tests, closed after the test."""
