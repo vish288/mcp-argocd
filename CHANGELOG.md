@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.10.0] - 2026-12-02
+
+### Features
+- feat(config): filter tools by name with MCP_TOOLS and MCP_EXCLUDE_TOOLS (59a11e8)
+
+### Chores
+- chore(deps): bump cachetools to 8.0.4 (4dc93d3)
+- chore(fleet): template v1.6.3 (9c7c132)
+
+
 ## [0.9.3] - 2026-11-30
 
 ### Bug Fixes
