@@ -199,7 +199,7 @@ exposes the token to `ps` and shell history). Set `ARGOCD_TOKEN` instead.
 
 Releases run through GitHub Actions — never bump versions manually.
 
-The six workflows (`tests`, `lint`, `link-check`, `release`, `publish`, `reconcile`) are thin
+The seven workflows (`tests`, `lint`, `link-check`, `release`, `publish`, `reconcile`, `scorecard`) are thin
 stubs that call reusable `workflow_call` workflows in [`vish288/.github`](https://github.com/vish288/.github),
 pinned by commit SHA with a `# vX.Y.Z` comment (`uses: vish288/.github/.github/workflows/<name>.yml@<sha> # v1.0.0`)
 so Dependabot bumps them. The shared `scripts/ci/*.sh` and `scripts/derive_artifacts.py` live there
